@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>J.A.R.V.I.S. | AI Assistant System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Reset and Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Arial', sans-serif;
+            background: #000;
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated Background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            background:
+                radial-gradient(circle at 20% 30%, rgba(0, 40, 120, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(0, 100, 200, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 40% 80%, rgba(0, 150, 255, 0.1) 0%, transparent 50%);
+        }
+
+        .grid-lines {
+            position: fixed;
+            width: 200%;
+            height: 200%;
+            background-image:
+                linear-gradient(to right, rgba(0, 150, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 150, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: moveGrid 20s linear infinite;
+            z-index: -1;
+        }
+
+        @keyframes moveGrid {
+            0% {
+                transform: translate(0, 0);
+            }
+
+            100% {
+                transform: translate(-50px, -50px);
+            }
+        }
+
+        /* Main Container */
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header with JARVIS Animation */
+        .header {
+            text-align: center;
+            margin-bottom: 60px;
+            position: relative;
+        }
+
+        .jarvis-title {
+            font-size: 4.5rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, #00ffff, #0080ff, #00ffff);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: shine 3s linear infinite, glitch 5s infinite;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            position: relative;
+        }
+
+        @keyframes shine {
+            to {
+                background-position: 200% center;
+            }
+        }
+
+        @keyframes glitch {
+
+            0%,
+            100% {
+                transform: translate(0);
+            }
+
+            97% {
+                transform: translate(0);
+            }
+
+            98% {
+                transform: translate(-2px, 1px);
+            }
+
+            99% {
+                transform: translate(1px, -1px);
+            }
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #a0d2ff;
+            letter-spacing: 3px;
+            margin-bottom: 20px;
+            opacity: 0.9;
+            animation: fadeIn 2s ease-out;
+        }
+
+        .tagline {
+            font-size: 1.1rem;
+            color: #88c1ff;
+            max-width: 600px;
+            line-height: 1.6;
+            margin: 0 auto;
+            opacity: 0.8;
+            animation: fadeIn 2.5s ease-out;
+        }
+
+        /* Mode Selection Cards */
+        .mode-selector {
+            display: flex;
+            gap: 40px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 1000px;
+            margin-top: 20px;
+        }
+
+        .mode-card {
+            background: rgba(10, 25, 47, 0.7);
+            border: 1px solid rgba(0, 150, 255, 0.3);
+            border-radius: 20px;
+            width: 350px;
+            padding: 40px 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .mode-card:nth-child(1) {
+            animation-delay: 0s;
+        }
+
+        .mode-card:nth-child(2) {
+            animation-delay: 0.5s;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-15px);
+            }
+        }
+
+        .mode-card::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #00ffff, #0080ff, #00ffff);
+            z-index: -1;
+            border-radius: 22px;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .mode-card:hover::before {
+            opacity: 1;
+        }
+
+        .mode-card:hover {
+            transform: translateY(-10px) scale(1.03);
+            box-shadow: 0 15px 30px rgba(0, 150, 255, 0.3);
+            border-color: rgba(0, 255, 255, 0.6);
+        }
+
+        .mode-icon {
+            font-size: 4rem;
+            margin-bottom: 25px;
+            color: #00ffff;
+            filter: drop-shadow(0 0 10px rgba(0, 255, 255, 0.5));
+        }
+
+        .mode-title {
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .mode-desc {
+            color: #b3d9ff;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            font-size: 1rem;
+        }
+
+        .mode-features {
+            text-align: left;
+            margin: 25px 0;
+            padding-left: 20px;
+        }
+
+        .mode-features li {
+            margin-bottom: 10px;
+            color: #88c1ff;
+            list-style-type: none;
+            position: relative;
+            padding-left: 25px;
+        }
+
+        .mode-features li:before {
+            content: '▸';
+            color: #00ffff;
+            position: absolute;
+            left: 0;
+        }
+
+        /* Select Button */
+        .select-btn {
+            display: inline-block;
+            padding: 14px 32px;
+            background: linear-gradient(90deg, #0080ff, #00a2ff);
+            color: white;
+            text-decoration: none;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .select-btn:hover {
+            background: linear-gradient(90deg, #00a2ff, #00c3ff);
+            box-shadow: 0 0 20px rgba(0, 160, 255, 0.7);
+            transform: scale(1.05);
+        }
+
+        .select-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: 60px;
+            text-align: center;
+            color: #6699cc;
+            font-size: 0.9rem;
+            animation: fadeIn 3s ease-out;
+        }
+
+        /* Scanning line effect */
+        .scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #00ffff, transparent);
+            box-shadow: 0 0 10px #00ffff;
+            animation: scan 4s linear infinite;
+            z-index: 2;
+        }
+
+        @keyframes scan {
+            0% {
+                top: 0%;
+            }
+
+            100% {
+                top: 100%;
+            }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 900px) {
+            .mode-selector {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .mode-card {
+                width: 90%;
+                max-width: 400px;
+            }
+
+            .jarvis-title {
+                font-size: 3.5rem;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .jarvis-title {
+                font-size: 2.8rem;
+            }
+
+            .subtitle {
+                font-size: 1rem;
+            }
+
+            .mode-card {
+                padding: 30px 20px;
+            }
+
+            .mode-icon {
+                font-size: 3.5rem;
+            }
+        }
+
+        /* Voice Animation */
+        .voice-pulse {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: rgba(0, 255, 255, 0.1);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation: pulse 2s infinite;
+            z-index: -1;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: translate(-50%, -50%) scale(0.8);
+                opacity: 0.8;
+            }
+
+            100% {
+                transform: translate(-50%, -50%) scale(1.5);
+                opacity: 0;
+            }
+        }
+
+        /* Typing animation for chatbot */
+        .typing-demo {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background: #00ffff;
+            border-radius: 50%;
+            margin: 0 5px;
+            animation: typing 1.5s infinite;
+        }
+
+        .typing-demo:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-demo:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-15px);
+            }
+        }
+
+        /* Loading animation for cards */
+        .loading-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #00ffff, #0080ff);
+            width: 0;
+            transition: width 0.5s ease;
+        }
+
+        .mode-card:hover .loading-bar {
+            width: 100%;
+        }
+
+        /* Fade in animation */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Status indicator */
+        .status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 20px;
+            font-size: 0.9rem;
+            color: #00ff88;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #00ff88;
+            border-radius: 50%;
+            margin-right: 10px;
+            animation: pulseDot 2s infinite;
+        }
+
+        @keyframes pulseDot {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Background Elements -->
+    <div class="bg-animation"></div>
+    <div class="grid-lines"></div>
+    <div class="scan-line"></div>
+
+    <div class="container">
+        <header class="header">
+            <h1 class="jarvis-title">J.A.R.V.I.S.</h1>
+            <p class="subtitle">ARTIFICIAL INTELLIGENCE SYSTEM</p>
+            <p class="tagline">Just A Rather Very Intelligent System - Your Personal AI Assistant</p>
+
+            <div class="status">
+                <div class="status-dot"></div>
+                <span>System Online • All Systems Operational</span>
+            </div>
+        </header>
+
+        <div class="mode-selector">
+            <!-- Chatbot Mode Card -->
+            <div class="mode-card" onclick="window.location.href='chatbot.html'">
+                <div class="voice-pulse"></div>
+                <div class="mode-icon">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <h2 class="mode-title">AI Chatbot Mode</h2>
+                <p class="mode-desc">Advanced text-based interaction with intelligent responses and code execution
+                    capabilities.</p>
+
+                <ul class="mode-features">
+                    <li>ChatGPT-style intelligent conversations</li>
+                    <li>Code generation & execution in safe sandbox</li>
+                    <li>Syntax highlighting for programming</li>
+                    <li>Rich text formatting & markdown support</li>
+                    <li>Conversation history & context awareness</li>
+                </ul>
+
+                <a href="chatbot.html" class="select-btn">
+                    <i class="fas fa-terminal"></i> Activate Chatbot
+                </a>
+                <div class="loading-bar"></div>
+
+                <div style="margin-top: 15px; display: flex; justify-content: center; gap: 5px;">
+                    <div class="typing-demo"></div>
+                    <div class="typing-demo"></div>
+                    <div class="typing-demo"></div>
+                </div>
+            </div>
+
+            <!-- Voice Assistant Mode Card -->
+            <div class="mode-card" onclick="window.location.href='index.html'">
+                <div class="voice-pulse"></div>
+                <div class="mode-icon">
+                    <i class="fas fa-microphone-alt"></i>
+                </div>
+                <h2 class="mode-title">Voice Assistant Mode</h2>
+                <p class="mode-desc">Hands-free voice control with offline speech recognition and system command
+                    execution.</p>
+
+                <ul class="mode-features">
+                    <li>Offline speech recognition (Vosk Engine)</li>
+                    <li>Real-time voice-to-text conversion</li>
+                    <li>System command execution (Open apps, websites)</li>
+                    <li>Smart interruption system</li>
+                    <li>Text-to-speech responses</li>
+                </ul>
+
+                <a href="voice_assistant.html" class="select-btn">
+                    <i class="fas fa-microphone"></i> Activate Voice Assistant
+                </a>
+                <div class="loading-bar"></div>
+
+                <div style="margin-top: 15px; color: #00ffff; font-size: 0.9rem;">
+                    <i class="fas fa-volume-up"></i> Say "Hello Jarvis" to begin
+                </div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p>J.A.R.V.I.S. AI Assistant v2.0 • Dual-Mode Intelligent System • Secure & Offline Capable</p>
+            <p style="margin-top: 10px; font-size: 0.8rem; opacity: 0.7;">
+                <i class="fas fa-shield-alt"></i> All communications are encrypted • No data stored on external servers
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // Add interactive effects
+        document.addEventListener('DOMContentLoaded', function () {
+            const cards = document.querySelectorAll('.mode-card');
+
+            cards.forEach(card => {
+                card.addEventListener('mouseenter', function () {
+                    const icon = this.querySelector('.mode-icon i');
+                    icon.style.transform = 'scale(1.2)';
+                    icon.style.transition = 'transform 0.3s ease';
+                });
+
+                card.addEventListener('mouseleave', function () {
+                    const icon = this.querySelector('.mode-icon i');
+                    icon.style.transform = 'scale(1)';
+                });
+            });
+
+            // Add sound effect on click (optional)
+            cards.forEach(card => {
+                card.addEventListener('click', function () {
+                    // You can add a sound effect here
+                    const clickSound = new Audio('https://assets.mixkit.co/sfx/preview/mixkit-select-click-1109.mp3');
+                    clickSound.volume = 0.3;
+                    clickSound.play();
+                });
+            });
+
+            // JARVIS typing effect
+            const title = document.querySelector('.jarvis-title');
+            const originalText = title.textContent;
+            title.textContent = '';
+
+            let i = 0;
+            function typeWriter() {
+                if (i < originalText.length) {
+                    title.textContent += originalText.charAt(i);
+                    i++;
+                    setTimeout(typeWriter, 100);
+                }
+            }
+
+            // Start typing after 1 second
+            setTimeout(typeWriter, 1000);
+
+            // Add keyboard shortcuts
+            document.addEventListener('keydown', function (e) {
+                if (e.key === '1' || e.key === 'c') {
+                    window.location.href = 'chatbot.html';
+                } else if (e.key === '2' || e.key === 'v') {
+                    window.location.href = 'index.html';
+                }
+            });
+
+            // Show keyboard shortcut hint
+            setTimeout(() => {
+                const hint = document.createElement('div');
+                hint.style.position = 'fixed';
+                hint.style.bottom = '20px';
+                hint.style.right = '20px';
+                hint.style.background = 'rgba(0, 40, 80, 0.7)';
+                hint.style.padding = '10px 15px';
+                hint.style.borderRadius = '10px';
+                hint.style.fontSize = '0.8rem';
+                hint.style.color = '#88c1ff';
+                hint.style.border = '1px solid rgba(0, 150, 255, 0.3)';
+                hint.innerHTML = '<strong>Keyboard Shortcuts:</strong><br>Press 1 or C for Chatbot<br>Press 2 or V for Voice';
+                document.body.appendChild(hint);
+
+                // Remove hint after 10 seconds
+                setTimeout(() => {
+                    hint.style.opacity = '0';
+                    hint.style.transition = 'opacity 1s';
+                    setTimeout(() => hint.remove(), 1000);
+                }, 10000);
+            }, 3000);
+        });
+    </script>
+</body>
+
+</html>

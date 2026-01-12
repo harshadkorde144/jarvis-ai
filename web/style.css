@@ -1,0 +1,238 @@
+/* style.css - Additional styles */
+
+/* Loading animations */
+.loading-dots {
+    display: inline-flex;
+    gap: 5px;
+    margin-left: 10px;
+}
+
+.loading-dots span {
+    width: 8px;
+    height: 8px;
+    background: var(--primary);
+    border-radius: 50%;
+    animation: loadingDots 1.4s infinite;
+}
+
+.loading-dots span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.loading-dots span:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+@keyframes loadingDots {
+
+    0%,
+    100% {
+        transform: translateY(0);
+        opacity: 0.5;
+    }
+
+    50% {
+        transform: translateY(-10px);
+        opacity: 1;
+    }
+}
+
+/* Connection status indicator */
+.connection-status {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    padding: 8px 15px;
+    background: rgba(0, 0, 0, 0.7);
+    border-radius: 20px;
+    font-size: 12px;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.status-online {
+    color: var(--success);
+}
+
+.status-offline {
+    color: var(--error);
+}
+
+.status-connecting {
+    color: var(--warning);
+}
+
+/* Voice level indicator */
+.voice-level {
+    width: 200px;
+    height: 20px;
+    background: rgba(0, 0, 0, 0.5);
+    border-radius: 10px;
+    margin: 10px auto;
+    overflow: hidden;
+    position: relative;
+}
+
+.voice-level-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+    width: 0%;
+    transition: width 0.1s ease;
+    border-radius: 10px;
+}
+
+/* Theme toggle */
+.theme-toggle {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 50px;
+    height: 50px;
+    background: var(--card-bg);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: 1px solid rgba(0, 255, 255, 0.3);
+    z-index: 100;
+    transition: all 0.3s ease;
+}
+
+.theme-toggle:hover {
+    transform: rotate(30deg);
+    box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+}
+
+/* Command history */
+.command-history {
+    position: fixed;
+    bottom: 80px;
+    right: 20px;
+    background: var(--card-bg);
+    border-radius: 15px;
+    padding: 15px;
+    width: 300px;
+    max-height: 200px;
+    overflow-y: auto;
+    border: 1px solid rgba(0, 255, 255, 0.2);
+    display: none;
+    z-index: 100;
+}
+
+.command-history.show {
+    display: block;
+    animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.command-history h4 {
+    color: var(--primary);
+    margin-bottom: 10px;
+    font-size: 14px;
+}
+
+.command-history-item {
+    padding: 8px 12px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border-left: 3px solid var(--primary);
+}
+
+.command-history-item:hover {
+    background: rgba(0, 255, 255, 0.1);
+    transform: translateX(-5px);
+}
+
+/* Responsive fixes */
+@media (max-width: 480px) {
+    .logo-text {
+        font-size: 1.2rem;
+    }
+
+    .hologram {
+        width: 250px;
+        height: 180px;
+    }
+
+    #micBtn {
+        width: 120px;
+        height: 120px;
+        font-size: 1rem;
+    }
+
+    .instructions {
+        padding: 15px;
+    }
+
+    .log-container {
+        padding: 15px;
+    }
+}
+
+/* Print styles */
+@media print {
+
+    .intro,
+    .hologram-container,
+    .voice-controls,
+    .theme-toggle,
+    .command-history {
+        display: none !important;
+    }
+
+    .app {
+        opacity: 1 !important;
+        display: block !important;
+    }
+
+    .log-container {
+        height: auto;
+        box-shadow: none;
+        border: 1px solid #ccc;
+    }
+}
+
+/* Reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* Dark mode adjustments */
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #050816;
+        --text: #ffffff;
+    }
+}
+
+/* High contrast mode */
+@media (prefers-contrast: high) {
+    :root {
+        --primary: #00ffff;
+        --primary-dark: #0000ff;
+        --bg: #000000;
+        --text: #ffffff;
+    }
+}

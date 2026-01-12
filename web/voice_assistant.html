@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>J.A.R.V.I.S. - Voice Assistant</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/atom-one-dark.min.css">
+    <style>
+        /* Reset and Base */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #00ffff;
+            --primary-dark: #0080ff;
+            --bg: #050816;
+            --bg-light: rgba(255, 255, 255, 0.05);
+            --card-bg: rgba(10, 25, 47, 0.9);
+            --text: #ffffff;
+            --text-light: #b3d9ff;
+            --user-msg: rgba(30, 144, 255, 0.9);
+            --jarvis-msg: rgba(0, 255, 255, 0.9);
+            --success: #00ff88;
+            --error: #ff5555;
+            --warning: #ffaa00;
+            --listening: #ff3366;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', 'Arial', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Background Effects */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            background:
+                radial-gradient(circle at 20% 30%, rgba(0, 40, 120, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(0, 100, 200, 0.15) 0%, transparent 50%);
+        }
+
+        .grid-lines {
+            position: fixed;
+            width: 200%;
+            height: 200%;
+            background-image:
+                linear-gradient(to right, rgba(0, 150, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 150, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: moveGrid 30s linear infinite;
+            z-index: -1;
+        }
+
+        @keyframes moveGrid {
+            0% {
+                transform: translate(0, 0);
+            }
+
+            100% {
+                transform: translate(-50px, -50px);
+            }
+        }
+
+        /* Intro Screen */
+        .intro {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            transition: opacity 1s ease;
+        }
+
+        .intro.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .jarvis-title {
+            font-size: 4rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, var(--primary), var(--primary-dark), var(--primary));
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: shine 3s linear infinite, glitch 5s infinite;
+            letter-spacing: 3px;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+        }
+
+        @keyframes shine {
+            to {
+                background-position: 200% center;
+            }
+        }
+
+        @keyframes glitch {
+
+            0%,
+            100% {
+                transform: translate(0);
+            }
+
+            97% {
+                transform: translate(0);
+            }
+
+            98% {
+                transform: translate(-2px, 1px);
+            }
+
+            99% {
+                transform: translate(1px, -1px);
+            }
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: var(--primary);
+            letter-spacing: 4px;
+            margin-bottom: 40px;
+            opacity: 0.9;
+        }
+
+        .loading-container {
+            text-align: center;
+            margin-top: 40px;
+        }
+
+        .loading-bar {
+            width: 300px;
+            height: 4px;
+            background: rgba(0, 255, 255, 0.2);
+            border-radius: 2px;
+            overflow: hidden;
+            margin: 20px auto;
+        }
+
+        .loading-progress {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+            border-radius: 2px;
+            animation: loading 2.5s ease-in-out forwards;
+        }
+
+        @keyframes loading {
+            0% {
+                width: 0%;
+            }
+
+            100% {
+                width: 100%;
+            }
+        }
+
+        .loading-text {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+
+        /* Main App */
+        .app {
+            opacity: 0;
+            animation: fadeIn 1s ease forwards;
+            animation-delay: 0.5s;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+            }
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 30px;
+            background: var(--card-bg);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 20px var(--primary), 0 0 40px rgba(0, 255, 255, 0.3);
+            }
+
+            50% {
+                box-shadow: 0 0 30px var(--primary), 0 0 60px rgba(0, 255, 255, 0.5);
+            }
+        }
+
+        .logo-text {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: 2px;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .lang-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .lang-selector label {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        #lang {
+            background: rgba(0, 0, 0, 0.5);
+            color: var(--text);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        #lang:hover {
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.2);
+        }
+
+        .back-btn {
+            padding: 10px 20px;
+            background: rgba(0, 255, 255, 0.1);
+            color: var(--primary);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .back-btn:hover {
+            background: rgba(0, 255, 255, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 255, 255, 0.2);
+        }
+
+        /* Hologram Display */
+        .hologram-container {
+            text-align: center;
+            margin: 40px 0;
+            position: relative;
+        }
+
+        .hologram {
+            width: 350px;
+            height: 250px;
+            margin: 0 auto;
+            position: relative;
+            border-radius: 20px;
+            overflow: hidden;
+            background: rgba(0, 255, 255, 0.05);
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            box-shadow:
+                0 0 50px rgba(0, 255, 255, 0.1),
+                inset 0 0 50px rgba(0, 255, 255, 0.05);
+        }
+
+        .hologram-core {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, var(--primary) 0%, rgba(0, 255, 255, 0.3) 70%, transparent 100%);
+            border-radius: 50%;
+            animation: corePulse 3s ease-in-out infinite;
+            box-shadow:
+                0 0 40px var(--primary),
+                0 0 80px rgba(0, 255, 255, 0.5);
+        }
+
+        @keyframes corePulse {
+
+            0%,
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0.8;
+            }
+
+            50% {
+                transform: translate(-50%, -50%) scale(1.1);
+                opacity: 1;
+            }
+        }
+
+        .hologram-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            border: 2px solid rgba(0, 255, 255, 0.3);
+            border-radius: 50%;
+        }
+
+        .ring-1 {
+            width: 180px;
+            height: 180px;
+            transform: translate(-50%, -50%) rotate(0deg);
+            animation: rotateRing 20s linear infinite;
+        }
+
+        .ring-2 {
+            width: 250px;
+            height: 250px;
+            transform: translate(-50%, -50%) rotate(0deg);
+            animation: rotateRingReverse 25s linear infinite;
+            border-style: dashed;
+            opacity: 0.7;
+        }
+
+        @keyframes rotateRing {
+            to {
+                transform: translate(-50%, -50%) rotate(360deg);
+            }
+        }
+
+        @keyframes rotateRingReverse {
+            to {
+                transform: translate(-50%, -50%) rotate(-360deg);
+            }
+        }
+
+        .hologram.listen .hologram-core {
+            background: radial-gradient(circle, var(--listening) 0%, rgba(255, 51, 102, 0.3) 70%, transparent 100%);
+            animation: listeningPulse 1s ease-in-out infinite;
+            box-shadow:
+                0 0 50px var(--listening),
+                0 0 100px rgba(255, 51, 102, 0.5);
+        }
+
+        @keyframes listeningPulse {
+
+            0%,
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0.8;
+            }
+
+            50% {
+                transform: translate(-50%, -50%) scale(1.2);
+                opacity: 1;
+            }
+        }
+
+        .hologram-status {
+            margin-top: 20px;
+            font-size: 1.1rem;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: statusPulse 2s infinite;
+        }
+
+        @keyframes statusPulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        /* Instructions */
+        .instructions {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 15px;
+            margin: 30px auto;
+            max-width: 800px;
+            border: 1px solid rgba(0, 255, 255, 0.1);
+        }
+
+        .instructions h3 {
+            color: var(--primary);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .command-samples {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .command {
+            background: rgba(0, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid var(--primary);
+            transition: all 0.3s ease;
+        }
+
+        .command:hover {
+            background: rgba(0, 255, 255, 0.1);
+            transform: translateY(-5px);
+        }
+
+        .command-type {
+            color: var(--primary);
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .command-text {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            font-style: italic;
+        }
+
+        .keyboard-hint {
+            text-align: center;
+            margin: 15px 0;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        .keyboard-hint kbd {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 4px 8px;
+            border-radius: 5px;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            font-family: monospace;
+            margin: 0 3px;
+        }
+
+        /* Voice Button */
+        .voice-controls {
+            text-align: center;
+            margin: 40px 0;
+        }
+
+        #micBtn {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: black;
+            font-size: 1.5rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+            box-shadow:
+                0 20px 40px rgba(0, 0, 0, 0.3),
+                0 0 50px rgba(0, 255, 255, 0.3);
+        }
+
+        #micBtn::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+            transform: scale(0);
+            transition: transform 0.5s ease;
+        }
+
+        #micBtn:hover:not(:disabled)::before {
+            transform: scale(1);
+        }
+
+        #micBtn:hover:not(:disabled) {
+            transform: scale(1.05);
+            box-shadow:
+                0 25px 50px rgba(0, 0, 0, 0.4),
+                0 0 80px rgba(0, 255, 255, 0.5);
+        }
+
+        #micBtn:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+
+        #micBtn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #micBtn.listening {
+            background: linear-gradient(135deg, var(--listening), #ff0066);
+            animation: listeningButton 2s ease-in-out infinite;
+        }
+
+        @keyframes listeningButton {
+
+            0%,
+            100% {
+                box-shadow:
+                    0 20px 40px rgba(0, 0, 0, 0.3),
+                    0 0 60px rgba(255, 51, 102, 0.4);
+            }
+
+            50% {
+                box-shadow:
+                    0 20px 40px rgba(0, 0, 0, 0.3),
+                    0 0 100px rgba(255, 51, 102, 0.7);
+            }
+        }
+
+        #micBtn.speaking {
+            background: linear-gradient(135deg, var(--success), #00cc66);
+        }
+
+        .mic-icon {
+            font-size: 3rem;
+        }
+
+        .mic-text {
+            font-size: 1.2rem;
+        }
+
+        /* Log Area */
+        .log-container {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 25px;
+            margin: 30px 0;
+            border: 1px solid rgba(0, 255, 255, 0.1);
+            height: 400px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(0, 255, 255, 0.1);
+        }
+
+        .log-header h3 {
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .log-controls button {
+            background: rgba(0, 255, 255, 0.1);
+            color: var(--primary);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .log-controls button:hover {
+            background: rgba(0, 255, 255, 0.2);
+        }
+
+        #log {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column-reverse;
+            gap: 15px;
+        }
+
+        /* Scrollbar Styling */
+        #log::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        #log::-webkit-scrollbar-track {
+            background: rgba(0, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+
+        #log::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+        }
+
+        .log-entry {
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .log-user,
+        .log-jarvis,
+        .log-system {
+            padding: 15px;
+            border-radius: 15px;
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        .log-user {
+            background: rgba(30, 144, 255, 0.1);
+            border-left: 4px solid var(--user-msg);
+            align-self: flex-end;
+            max-width: 80%;
+        }
+
+        .log-jarvis {
+            background: rgba(0, 255, 255, 0.1);
+            border-left: 4px solid var(--jarvis-msg);
+            align-self: flex-start;
+            max-width: 80%;
+        }
+
+        .log-system {
+            background: rgba(255, 255, 255, 0.05);
+            border-left: 4px solid var(--text-light);
+            align-self: center;
+            max-width: 90%;
+            text-align: center;
+        }
+
+        .log-sender {
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .log-content {
+            word-wrap: break-word;
+        }
+
+        .log-content pre {
+            background: #1a1a1a !important;
+            border-radius: 10px;
+            padding: 15px !important;
+            margin: 10px 0 !important;
+            overflow-x: auto;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .log-content code {
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+
+        .log-time {
+            font-size: 0.8rem;
+            opacity: 0.7;
+            text-align: right;
+            margin-top: 5px;
+        }
+
+        .code-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .action-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .run-btn {
+            background: var(--success);
+            color: black;
+        }
+
+        .copy-btn {
+            background: var(--warning);
+            color: black;
+        }
+
+        .run-btn:hover,
+        .copy-btn:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+
+        /* Run Window */
+        .run-window {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 5, 10, 0.95);
+            backdrop-filter: blur(20px);
+            display: none;
+            flex-direction: column;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .run-window.active {
+            display: flex;
+        }
+
+        .run-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 30px;
+            background: rgba(10, 25, 47, 0.9);
+            border-bottom: 1px solid rgba(0, 255, 255, 0.3);
+        }
+
+        .run-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+            color: var(--primary);
+        }
+
+        .run-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .run-controls button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+
+        #closeRun {
+            background: var(--error);
+            color: white;
+        }
+
+        #refreshRun {
+            background: var(--primary);
+            color: black;
+        }
+
+        #closeRun:hover,
+        #refreshRun:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+
+        #outputFrame {
+            flex: 1;
+            margin: 20px;
+            border: 2px solid rgba(0, 255, 255, 0.3);
+            border-radius: 10px;
+            background: white;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            border-top: 1px solid rgba(0, 255, 255, 0.1);
+            margin-top: 30px;
+        }
+
+        .footer a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* Toast Notifications */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            background: var(--success);
+            color: black;
+            border-radius: 10px;
+            font-weight: 600;
+            transform: translateX(150%);
+            transition: transform 0.3s ease;
+            z-index: 1001;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast.error {
+            background: var(--error);
+            color: white;
+        }
+
+        .toast.warning {
+            background: var(--warning);
+            color: black;
+        }
+
+        /* Voice Visualization */
+        .voice-visualizer {
+            width: 300px;
+            height: 100px;
+            margin: 20px auto;
+            position: relative;
+            display: none;
+        }
+
+        .voice-visualizer.active {
+            display: block;
+        }
+
+        .voice-bar {
+            position: absolute;
+            bottom: 0;
+            width: 4px;
+            background: var(--primary);
+            border-radius: 2px 2px 0 0;
+            animation: voiceWave 0.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes voiceWave {
+            from {
+                height: 10%;
+            }
+
+            to {
+                height: 100%;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+
+            .hologram {
+                width: 280px;
+                height: 200px;
+            }
+
+            #micBtn {
+                width: 150px;
+                height: 150px;
+                font-size: 1.2rem;
+            }
+
+            .command-samples {
+                grid-template-columns: 1fr;
+            }
+
+            .log-user,
+            .log-jarvis {
+                max-width: 95%;
+            }
+        }
+
+        /* Wave Animation */
+        .waves {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .wave {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border: 2px solid rgba(0, 255, 255, 0.3);
+            border-radius: 50%;
+            animation: waveExpand 2s ease-out infinite;
+        }
+
+        @keyframes waveExpand {
+            to {
+                width: 100%;
+                height: 100%;
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Background Effects -->
+    <div class="bg-animation"></div>
+    <div class="grid-lines"></div>
+
+    <!-- Intro Screen -->
+    <div class="intro" id="intro">
+        <h1 class="jarvis-title">J.A.R.V.I.S.</h1>
+        <p class="subtitle">VOICE ASSISTANT SYSTEM</p>
+
+        <div class="loading-container">
+            <div class="loading-bar">
+                <div class="loading-progress"></div>
+            </div>
+            <div class="loading-text" id="loadingText">Initializing Voice Recognition System...</div>
+        </div>
+
+        <div class="welcome-message">
+            <p style="margin-top: 30px; color: var(--text-light); max-width: 500px; text-align: center;">
+                Just A Rather Very Intelligent System - Voice Mode
+            </p>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div class="app" id="app" style="display: none;">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <i class="fas fa-microphone-alt"></i>
+                </div>
+                <div class="logo-text">J.A.R.V.I.S. VOICE MODE</div>
+            </div>
+
+            <div class="header-controls">
+                <div class="lang-selector">
+                    <label for="lang"><i class="fas fa-language"></i> Language:</label>
+                    <select id="lang">
+                        <option value="en-IN">English (India)</option>
+                        <option value="en-US">English (US)</option>
+                        <option value="hi-IN">Hindi (India)</option>
+                        <option value="es-ES">Spanish</option>
+                        <option value="fr-FR">French</option>
+                    </select>
+                </div>
+
+                <a href="home.html" class="back-btn">
+                    <i class="fas fa-home"></i> Dashboard
+                </a>
+            </div>
+        </div>
+
+        <!-- Hologram Display -->
+        <div class="hologram-container">
+            <div class="hologram" id="hologram">
+                <div class="waves">
+                    <div class="wave" style="animation-delay: 0s;"></div>
+                    <div class="wave" style="animation-delay: 0.5s;"></div>
+                    <div class="wave" style="animation-delay: 1s;"></div>
+                </div>
+                <div class="hologram-core"></div>
+                <div class="hologram-ring ring-1"></div>
+                <div class="hologram-ring ring-2"></div>
+            </div>
+
+            <div class="hologram-status">
+                <div class="status-dot"></div>
+                <span id="hologramStatus">System Ready</span>
+            </div>
+        </div>
+
+        <!-- Instructions -->
+        <div class="instructions">
+            <h3><i class="fas fa-info-circle"></i> Voice Commands</h3>
+            <p style="color: var(--text-light); margin-bottom: 15px;">
+                Press the microphone button or <kbd>SPACEBAR</kbd> to speak. Try these commands:
+            </p>
+
+            <div class="command-samples">
+                <div class="command">
+                    <div class="command-type">
+                        <i class="fas fa-desktop"></i> System Commands
+                    </div>
+                    <div class="command-text">"Open YouTube" • "Open Calculator" • "Open Camera"</div>
+                </div>
+
+                <div class="command">
+                    <div class="command-type">
+                        <i class="fas fa-code"></i> Programming
+                    </div>
+                    <div class="command-text">"Write Python code for Fibonacci" • "Explain JavaScript closures"</div>
+                </div>
+
+                <div class="command">
+                    <div class="command-type">
+                        <i class="fas fa-question"></i> General Questions
+                    </div>
+                    <div class="command-text">"What is machine learning?" • "Tell me about quantum computing"</div>
+                </div>
+
+                <div class="command">
+                    <div class="command-type">
+                        <i class="fas fa-cogs"></i> Controls
+                    </div>
+                    <div class="command-text">"Stop listening" • "Clear chat" • "Speak louder"</div>
+                </div>
+            </div>
+
+            <div class="keyboard-hint">
+                <kbd>SPACE</kbd> = Start/Stop Listening •
+                <kbd>ESC</kbd> = Stop Speaking •
+                <kbd>CTRL + M</kbd> = Mute/Unmute
+            </div>
+        </div>
+
+        <!-- Voice Controls -->
+        <div class="voice-controls">
+            <button id="micBtn">
+                <i class="fas fa-microphone mic-icon"></i>
+                <span class="mic-text">Start Speaking</span>
+            </button>
+
+            <div class="voice-visualizer" id="voiceVisualizer">
+                <!-- Voice bars will be generated by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Conversation Log -->
+        <div class="log-container">
+            <div class="log-header">
+                <h3><i class="fas fa-comments"></i> Conversation Log</h3>
+                <div class="log-controls">
+                    <button id="clearLog">
+                        <i class="fas fa-trash"></i> Clear
+                    </button>
+                </div>
+            </div>
+
+            <div id="log">
+                <!-- Messages will be added here -->
+                <div class="log-entry">
+                    <div class="log-system">
+                        <div class="log-sender">
+                            <i class="fas fa-robot"></i> J.A.R.V.I.S.
+                        </div>
+                        <div class="log-content">
+                            Welcome to Voice Assistant Mode! I'm ready to help you. Press the microphone button or
+                            SPACEBAR to start speaking.
+                        </div>
+                        <div class="log-time" id="welcomeTime"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>J.A.R.V.I.S. Voice Assistant v2.0 • Offline Speech Recognition • Real-time AI Responses</p>
+            <p style="margin-top: 10px; font-size: 0.8rem; opacity: 0.7;">
+                <i class="fas fa-shield-alt"></i> Privacy Protected • No Cloud Processing • All data stays on your
+                device
+            </p>
+        </div>
+    </div>
+
+    <!-- Run Code Window -->
+    <div id="runWindow" class="run-window">
+        <div class="run-header">
+            <div class="run-title">
+                <i class="fas fa-code"></i>
+                <span>Code Execution Environment</span>
+            </div>
+            <div class="run-controls">
+                <button id="refreshRun">
+                    <i class="fas fa-redo"></i> Refresh
+                </button>
+                <button id="closeRun">
+                    <i class="fas fa-times"></i> Close
+                </button>
+            </div>
+        </div>
+        <iframe id="outputFrame" title="Code Output" sandbox="allow-scripts allow-same-origin"></iframe>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/html.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/languages/css.min.js"></script>
+
+    <script>
+        // Enhanced Voice Assistant Script
+        document.addEventListener('DOMContentLoaded', function () {
+            // Initialize variables
+            const socket = io();
+            let isListening = false;
+            let isSpeaking = false;
+            let currentUtterance = null;
+            let currentCode = '';
+
+            // DOM Elements
+            const intro = document.getElementById('intro');
+            const app = document.getElementById('app');
+            const micBtn = document.getElementById('micBtn');
+            const hologram = document.getElementById('hologram');
+            const hologramStatus = document.getElementById('hologramStatus');
+            const log = document.getElementById('log');
+            const langSelect = document.getElementById('lang');
+            const voiceVisualizer = document.getElementById('voiceVisualizer');
+            const clearLogBtn = document.getElementById('clearLog');
+            const runWindow = document.getElementById('runWindow');
+            const outputFrame = document.getElementById('outputFrame');
+            const closeRunBtn = document.getElementById('closeRun');
+            const refreshRunBtn = document.getElementById('refreshRun');
+            const toast = document.getElementById('toast');
+            const loadingText = document.getElementById('loadingText');
+
+            // Set welcome time
+            document.getElementById('welcomeTime').textContent = getCurrentTime();
+
+            // Intro sequence
+            setTimeout(() => {
+                loadingText.textContent = 'Loading AI Engine...';
+            }, 800);
+
+            setTimeout(() => {
+                loadingText.textContent = 'Initializing Speech Recognition...';
+            }, 1600);
+
+            setTimeout(() => {
+                loadingText.textContent = 'Starting Voice Assistant...';
+                intro.classList.add('fade-out');
+
+                setTimeout(() => {
+                    intro.style.display = 'none';
+                    app.style.display = 'block';
+                    showToast('Voice Assistant Initialized Successfully', 'success');
+                }, 1000);
+            }, 2400);
+
+            // Create voice visualization bars
+            createVoiceVisualizer();
+
+            // Event Listeners
+            micBtn.onclick = toggleVoiceInput;
+            clearLogBtn.onclick = clearLog;
+            closeRunBtn.onclick = closeRunWindow;
+            refreshRunBtn.onclick = refreshRunWindow;
+
+            // Keyboard Shortcuts
+            document.addEventListener('keydown', handleKeyboardShortcuts);
+
+            // Language change
+            langSelect.addEventListener('change', updateLanguage);
+
+            // Socket.IO Events
+            socket.on('connect', handleConnect);
+            socket.on('disconnect', handleDisconnect);
+            socket.on('listening', handleListening);
+            socket.on('transcript', handleTranscript);
+            socket.on('reply', handleAIResponse);
+            socket.on('error', handleError);
+            socket.on('reconnect', handleReconnect);
+
+            // Functions
+            function toggleVoiceInput() {
+                if (isSpeaking) {
+                    // Stop speaking and start listening
+                    stopSpeaking();
+                    setTimeout(() => startListening(), 300);
+                } else if (isListening) {
+                    // Stop listening
+                    stopListening();
+                } else {
+                    // Start listening
+                    startListening();
+                }
+            }
+
+            function startListening() {
+                if (isListening) return;
+
+                isListening = true;
+                micBtn.classList.add('listening');
+                micBtn.innerHTML = '<i class="fas fa-microphone mic-icon"></i><span class="mic-text">Listening...</span>';
+                hologram.classList.add('listen');
+                hologramStatus.textContent = 'Listening... Speak Now';
+                voiceVisualizer.classList.add('active');
+
+                // Emit to server
+                socket.emit('start_listen', {
+                    lang: langSelect.value,
+                    timestamp: Date.now()
+                });
+
+                addLogEntry('System', 'Started listening...', 'system');
+            }
+
+            function stopListening() {
+                if (!isListening) return;
+
+                isListening = false;
+                micBtn.classList.remove('listening');
+                micBtn.innerHTML = '<i class="fas fa-microphone mic-icon"></i><span class="mic-text">Start Speaking</span>';
+                hologram.classList.remove('listen');
+                hologramStatus.textContent = 'System Ready';
+                voiceVisualizer.classList.remove('active');
+
+                socket.emit('stop_listen');
+
+                addLogEntry('System', 'Stopped listening', 'system');
+            }
+
+            function startSpeaking(text) {
+                if (!('speechSynthesis' in window)) {
+                    showToast('Text-to-speech not supported in your browser', 'warning');
+                    return;
+                }
+
+                // Stop any ongoing speech
+                stopSpeaking();
+
+                isSpeaking = true;
+                micBtn.classList.add('speaking');
+                micBtn.innerHTML = '<i class="fas fa-volume-up mic-icon"></i><span class="mic-text">Speaking...</span>';
+                hologramStatus.textContent = 'Speaking Response';
+
+                // Prepare text for speech (remove code blocks)
+                let speechText = text.replace(/```[\s\S]*?```/g, 'This is code.');
+                if (speechText.length > 240) {
+                    speechText = speechText.substring(0, 220) + '...';
+                }
+
+                const utterance = new SpeechSynthesisUtterance(speechText);
+                utterance.lang = langSelect.value;
+                utterance.rate = 1.0;
+                utterance.pitch = 1.0;
+                utterance.volume = 1.0;
+
+                utterance.onstart = () => {
+                    isSpeaking = true;
+                };
+
+                utterance.onend = () => {
+                    isSpeaking = false;
+                    micBtn.classList.remove('speaking');
+                    micBtn.innerHTML = '<i class="fas fa-microphone mic-icon"></i><span class="mic-text">Start Speaking</span>';
+                    hologramStatus.textContent = 'System Ready';
+                };
+
+                utterance.onerror = (event) => {
+                    console.error('Speech synthesis error:', event);
+                    isSpeaking = false;
+                    micBtn.classList.remove('speaking');
+                    micBtn.innerHTML = '<i class="fas fa-microphone mic-icon"></i><span class="mic-text">Start Speaking</span>';
+                    hologramStatus.textContent = 'System Ready';
+                    showToast('Speech synthesis error', 'error');
+                };
+
+                currentUtterance = utterance;
+                window.speechSynthesis.speak(utterance);
+            }
+
+            function stopSpeaking() {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+                isSpeaking = false;
+                currentUtterance = null;
+                micBtn.classList.remove('speaking');
+                micBtn.innerHTML = '<i class="fas fa-microphone mic-icon"></i><span class="mic-text">Start Speaking</span>';
+                hologramStatus.textContent = 'System Ready';
+            }
+
+            function addLogEntry(sender, content, type = 'system', code = null) {
+                const entry = document.createElement('div');
+                entry.className = 'log-entry';
+
+                const time = getCurrentTime();
+                let icon = '';
+
+                switch (sender) {
+                    case 'You':
+                        icon = '<i class="fas fa-user"></i>';
+                        type = 'user';
+                        break;
+                    case 'J.A.R.V.I.S.':
+                        icon = '<i class="fas fa-robot"></i>';
+                        type = 'jarvis';
+                        break;
+                    default:
+                        icon = '<i class="fas fa-cog"></i>';
+                        type = 'system';
+                }
+
+                let formattedContent = formatContent(content);
+                const hasCode = code !== null;
+
+                entry.innerHTML = `
+                    <div class="log-${type}">
+                        <div class="log-sender">
+                            ${icon} ${sender}
+                        </div>
+                        <div class="log-content">
+                            ${formattedContent}
+                        </div>
+                        ${hasCode ? `
+                            <div class="code-actions">
+                                <button class="action-btn run-btn" onclick="runCode('${encodeURIComponent(code)}')">
+                                    <i class="fas fa-play"></i> Run Code
+                                </button>
+                                <button class="action-btn copy-btn" onclick="copyCode('${encodeURIComponent(code)}')">
+                                    <i class="fas fa-copy"></i> Copy
+                                </button>
+                            </div>
+                        ` : ''}
+                        <div class="log-time">${time}</div>
+                    </div>
+                `;
+
+                // Add at the beginning (newest first)
+                log.insertBefore(entry, log.firstChild);
+
+                // Highlight code
+                setTimeout(() => {
+                    entry.querySelectorAll('pre code').forEach(block => {
+                        hljs.highlightElement(block);
+                    });
+                }, 100);
+            }
+
+            function formatContent(text) {
+                // Escape HTML
+                let formatted = escapeHTML(text);
+
+                // Code blocks
+                formatted = formatted.replace(/```(\w+)?\n?([\s\S]*?)```/g, function (match, lang, code) {
+                    const language = lang || 'plaintext';
+                    return `<pre><code class="language-${language}">${escapeHTML(code.trim())}</code></pre>`;
+                });
+
+                // Bold text
+                formatted = formatted.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+                // Line breaks
+                formatted = formatted.replace(/\n/g, '<br>');
+
+                return formatted;
+            }
+
+            function escapeHTML(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            function clearLog() {
+                log.innerHTML = `
+                    <div class="log-entry">
+                        <div class="log-system">
+                            <div class="log-sender">
+                                <i class="fas fa-robot"></i> J.A.R.V.I.S.
+                            </div>
+                            <div class="log-content">
+                                Conversation cleared. Ready to help you!
+                            </div>
+                            <div class="log-time">${getCurrentTime()}</div>
+                        </div>
+                    </div>
+                `;
+                showToast('Conversation cleared', 'success');
+            }
+
+            function openRunWindow(code) {
+                const decodedCode = decodeURIComponent(code);
+                currentCode = decodedCode;
+
+                // Create safe sandbox
+                const safeCode = `
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <style>
+                            body {
+                                margin: 20px;
+                                font-family: Arial, sans-serif;
+                                background: #f5f5f5;
+                                color: #333;
+                            }
+                            .output {
+                                padding: 20px;
+                                background: white;
+                                border-radius: 10px;
+                                box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+                            }
+                            .error {
+                                color: #ff5555;
+                                background: #ffeaea;
+                                padding: 10px;
+                                border-radius: 5px;
+                                margin: 10px 0;
+                            }
+                            pre {
+                                background: #2d2d2d;
+                                color: #f8f8f2;
+                                padding: 15px;
+                                border-radius: 5px;
+                                overflow-x: auto;
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="output" id="output"></div>
+                        <script>
+                            try {
+                                ${decodedCode.includes('<html') ? decodedCode : `document.getElementById('output').innerHTML = ${JSON.stringify(decodedCode)};`}
+                            } catch(error) {
+                                document.getElementById('output').innerHTML = 
+                                    '<div class="error"><b>Execution Error:</b><br>' + error.message + '</div>';
+                            }
+                        <\/script>
+                    </body>
+                    </html>
+                `;
+
+                outputFrame.srcdoc = safeCode;
+                runWindow.classList.add('active');
+                showToast('Code execution environment loaded', 'success');
+            }
+
+            function closeRunWindow() {
+                runWindow.classList.remove('active');
+                outputFrame.srcdoc = '';
+            }
+
+            function refreshRunWindow() {
+                if (currentCode) {
+                    openRunWindow(encodeURIComponent(currentCode));
+                    showToast('Code refreshed', 'success');
+                }
+            }
+
+            function copyCode(code) {
+                const decodedCode = decodeURIComponent(code);
+                navigator.clipboard.writeText(decodedCode).then(() => {
+                    showToast('Code copied to clipboard!', 'success');
+                }).catch(err => {
+                    showToast('Failed to copy: ' + err, 'error');
+                });
+            }
+
+            function showToast(message, type = 'success') {
+                toast.textContent = message;
+                toast.className = `toast ${type} show`;
+
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 3000);
+            }
+
+            function getCurrentTime() {
+                const now = new Date();
+                return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            }
+
+            function createVoiceVisualizer() {
+                for (let i = 0; i < 40; i++) {
+                    const bar = document.createElement('div');
+                    bar.className = 'voice-bar';
+                    bar.style.left = `${(i * 8) + 5}px`;
+                    bar.style.animationDelay = `${i * 0.05}s`;
+                    voiceVisualizer.appendChild(bar);
+                }
+            }
+
+            function handleKeyboardShortcuts(e) {
+                // Space to toggle listening
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    toggleVoiceInput();
+                }
+
+                // Escape to stop speaking
+                if (e.key === 'Escape') {
+                    if (isSpeaking) {
+                        stopSpeaking();
+                        showToast('Speech stopped', 'warning');
+                    }
+                }
+
+                // Ctrl+M to mute/unmute
+                if (e.ctrlKey && e.key === 'm') {
+                    e.preventDefault();
+                    if (isSpeaking) {
+                        stopSpeaking();
+                        showToast('Muted', 'warning');
+                    }
+                }
+
+                // Ctrl+L to clear log
+                if (e.ctrlKey && e.key === 'l') {
+                    e.preventDefault();
+                    clearLog();
+                }
+            }
+
+            function updateLanguage() {
+                showToast(`Language changed to ${langSelect.options[langSelect.selectedIndex].text}`, 'success');
+            }
+
+            // Socket.IO Handlers
+            function handleConnect() {
+                addLogEntry('System', '✅ Connected to J.A.R.V.I.S. server', 'system');
+                hologramStatus.textContent = 'Connected';
+                micBtn.disabled = false;
+            }
+
+            function handleDisconnect() {
+                addLogEntry('System', '🔴 Disconnected from server', 'system');
+                hologramStatus.textContent = 'Disconnected';
+                micBtn.disabled = true;
+            }
+
+            function handleListening() {
+                addLogEntry('J.A.R.V.I.S.', '🎤 Listening... Speak now!', 'jarvis');
+                hologramStatus.textContent = 'Listening...';
+            }
+
+            function handleTranscript(data) {
+                if (data.text && data.text.trim()) {
+                    addLogEntry('You', data.text, 'user');
+                }
+            }
+
+            function handleAIResponse(data) {
+                const reply = data.text || 'I apologize, but I could not process your request.';
+                const codeMatch = reply.match(/```[\s\S]*?```/);
+                const code = codeMatch ? codeMatch[0].replace(/```[\w]*\n?/g, '').replace(/```$/, '') : null;
+
+                addLogEntry('J.A.R.V.I.S.', reply, 'jarvis', code);
+
+                // Speak the response
+                startSpeaking(reply);
+
+                // Update hologram
+                hologramStatus.textContent = 'Processing Complete';
+            }
+
+            function handleError(data) {
+                addLogEntry('System', `❌ Error: ${data.msg || 'Unknown error'}`, 'system');
+                showToast('Error occurred: ' + (data.msg || 'Unknown'), 'error');
+            }
+
+            function handleReconnect() {
+                addLogEntry('System', '🟢 Reconnected to server', 'system');
+                hologramStatus.textContent = 'Reconnected';
+                micBtn.disabled = false;
+            }
+
+            // Global functions for buttons
+            window.runCode = openRunWindow;
+            window.copyCode = copyCode;
+
+            // Initial system check
+            if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+                addLogEntry('System', '⚠️ Voice recognition may not work in this browser. Try Chrome or Edge.', 'system');
+            }
+
+            if (!('speechSynthesis' in window)) {
+                addLogEntry('System', '⚠️ Text-to-speech not supported in this browser.', 'system');
+            }
+        });
+    </script>
+</body>
+
+</html>
